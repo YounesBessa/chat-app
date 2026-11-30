@@ -1,4 +1,5 @@
 import firebase from "firebase";
+import firebaseConfig from "./firebaseConfig";
 
 class Fire {
   constructor() {
@@ -8,15 +9,6 @@ class Fire {
 
   init = () => {
     if (!firebase.apps.length) {
-      const firebaseConfig = {
-        apiKey: "REDACTED",
-        authDomain: "chatapp-cc5aa.firebaseapp.com",
-        projectId: "chatapp-cc5aa",
-        storageBucket: "chatapp-cc5aa.appspot.com",
-        messagingSenderId: "147675152351",
-        appId: "1:147675152351:web:d03edef3ff6e392111ce6a",
-        measurementId: "G-1RLXP8PCRD",
-      };
       firebase.initializeApp(firebaseConfig);
     }
   };
