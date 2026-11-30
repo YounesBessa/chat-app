@@ -15,3 +15,12 @@ web-build/
 
 # Local Firebase credentials (see firebaseConfig.example.js)
 firebaseConfig.js
+
+# Local env, dependencies and OS files
+Thumbs.db
+*.log
+.env.local
+.env.*.local
+.env
+.env.production
+.env.development
