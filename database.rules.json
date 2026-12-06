@@ -1,0 +1,23 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "messages": {
+      ".read": "auth != null",
+      ".indexOn": ["timestamp"],
+      "$messageId": {
+        ".write": "auth != null && !data.exists() && newData.child('user/_id').val() === auth.uid",
+        ".validate": "newData.hasChildren(['text', 'timestamp', 'user'])",
+        "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000" },
+        "timestamp": { ".validate": "newData.val() === now" },
+        "user": {
+          ".validate": "newData.hasChildren(['_id', 'name'])",
+          "_id": { ".validate": "newData.isString()" },
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

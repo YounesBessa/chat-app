@@ -1,75 +1,69 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
+import { connectAuthEmulator, signInAnonymously } from "firebase/auth";
 import {
+  connectDatabaseEmulator,
   getDatabase,
-  ref,
+  limitToLast,
+  onValue,
+  orderByChild,
   push,
+  query,
+  ref,
   serverTimestamp,
-  onChildAdded,
-  off,
 } from "firebase/database";
-import firebaseConfig from "./firebaseConfig";
+import { emulator, firebaseConfig, isFirebaseConfigured } from "./firebaseSettings";
 import { createAuth } from "./firebaseAuth";
+import { HISTORY_SIZE, fromSnapshot, toRecord } from "./lib/messages";
 
+// All Firebase access lives here: lazy init, anonymous sign-in, send and subscribe.
 class Fire {
-  constructor() {
-    this.init();
-    this.checkAuth();
+  services = null;
+
+  get configured() {
+    return isFirebaseConfigured;
   }
 
-  init = () => {
-    this.app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-    this.auth = createAuth(this.app);
-    this.database = getDatabase(this.app);
-  };
-
-  checkAuth = () => {
-    onAuthStateChanged(this.auth, (user) => {
-      if (!user) {
-        signInAnonymously(this.auth);
-      }
-    });
-  };
-
-  send = (messages) => {
-    messages.forEach((item) => {
-      const message = {
-        text: item.text,
-        timestamp: serverTimestamp(),
-        user: item.user,
-      };
-
-      push(this.db, message);
-    });
-  };
-
-  parse = (message) => {
-    const { user, text, timestamp } = message.val();
-    const { key: _id } = message;
-    const createdAt = new Date(timestamp);
-
-    return {
-      _id,
-      createdAt,
-      text,
-      user,
-    };
-  };
-
-  get = (callback) => {
-    onChildAdded(this.db, (snapshot) => callback(this.parse(snapshot)));
-  };
-
-  off() {
-    off(this.db);
+  init() {
+    if (this.services) return this.services;
+    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    const auth = createAuth(app);
+    const database = getDatabase(app);
+    if (emulator) {
+      connectAuthEmulator(auth, `http://${emulator.host}:${emulator.authPort}`, { disableWarnings: true });
+      connectDatabaseEmulator(database, emulator.host, emulator.databasePort);
+    }
+    this.services = { app, auth, database };
+    return this.services;
   }
 
-  get db() {
-    return ref(this.database, "messages");
+  /** Signs in anonymously (or reuses the saved session) and resolves with the uid. */
+  async signIn() {
+    const { auth } = this.init();
+    if (auth.currentUser) return auth.currentUser.uid;
+    const { user } = await signInAnonymously(auth);
+    return user.uid;
   }
 
   get uid() {
-    return (this.auth.currentUser || {}).uid;
+    return this.services?.auth.currentUser?.uid;
+  }
+
+  get messagesRef() {
+    return ref(this.init().database, "messages");
+  }
+
+  send = (messages, user) =>
+    Promise.all(
+      messages
+        .map((message) => toRecord(message, user, serverTimestamp()))
+        .filter(Boolean)
+        .map((record) => push(this.messagesRef, record))
+    );
+
+  /** Streams the latest messages (newest first); returns the unsubscribe function. */
+  subscribe(onMessages, onError) {
+    const latest = query(this.messagesRef, orderByChild("timestamp"), limitToLast(HISTORY_SIZE));
+    return onValue(latest, (snapshot) => onMessages(fromSnapshot(snapshot.val())), onError);
   }
 }
 
