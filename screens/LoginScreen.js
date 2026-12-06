@@ -23,7 +23,7 @@ export default class LoginScreen extends Component {
           }} value={this.state.name}/>
           <View style={{alignItems: 'flex-end', marginTop: 64}}>
             <TouchableOpacity style={styles.continue} onPress={this.continue}>
-              <Ionicons name="md-arrow-forward-sharp" size={24} color="#FFF"/>
+              <Ionicons name="arrow-forward-sharp" size={24} color="#FFF"/>
             </TouchableOpacity>
           </View>
         </View>

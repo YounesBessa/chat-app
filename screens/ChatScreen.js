@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import { Platform, KeyboardAvoidingView, SafeAreaView } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { GiftedChat } from "react-native-gifted-chat";
 import Fire from "../Fire";
 
@@ -7,10 +7,11 @@ export default class ChatScreen extends Component {
   state = {
     messages: [],
   };
+
   get user() {
     return {
       _id: Fire.uid,
-      name: this.props.navigation.state.params.name,
+      name: this.props.route.params.name,
     };
   }
 
@@ -27,25 +28,16 @@ export default class ChatScreen extends Component {
   }
 
   render() {
-    const chat = (
-      <GiftedChat
-        messages={this.state.messages}
-        onSend={Fire.send}
-        user={this.user}
-      />
+    // GiftedChat handles keyboard avoidance itself (via
+    // react-native-keyboard-controller), on both Android and iOS.
+    return (
+      <SafeAreaView style={{ flex: 1 }}>
+        <GiftedChat
+          messages={this.state.messages}
+          onSend={Fire.send}
+          user={this.user}
+        />
+      </SafeAreaView>
     );
-    if (Platform.OS === "android") {
-      return (
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior="padding"
-          keyboardVerticalOffset={30}
-          enabled
-        >
-          {chat}
-        </KeyboardAvoidingView>
-      );
-    }
-    return <SafeAreaView style={{ flex: 1 }}>{chat}</SafeAreaView>;
   }
 }

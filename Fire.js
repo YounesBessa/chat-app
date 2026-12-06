@@ -1,5 +1,15 @@
-import firebase from "firebase";
+import { initializeApp, getApps, getApp } from "firebase/app";
+import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
+import {
+  getDatabase,
+  ref,
+  push,
+  serverTimestamp,
+  onChildAdded,
+  off,
+} from "firebase/database";
 import firebaseConfig from "./firebaseConfig";
+import { createAuth } from "./firebaseAuth";
 
 class Fire {
   constructor() {
@@ -8,30 +18,30 @@ class Fire {
   }
 
   init = () => {
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
+    this.app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    this.auth = createAuth(this.app);
+    this.database = getDatabase(this.app);
   };
 
   checkAuth = () => {
-    firebase.auth().onAuthStateChanged((user) => {
+    onAuthStateChanged(this.auth, (user) => {
       if (!user) {
-        firebase.auth().signInAnonymously();
+        signInAnonymously(this.auth);
       }
     });
   };
 
-  send = messages => {
-    messages.forEach(item => {
-        const message = {
-            text: item.text,
-            timestamp: firebase.database.ServerValue.TIMESTAMP,
-            user: item.user
-        };
+  send = (messages) => {
+    messages.forEach((item) => {
+      const message = {
+        text: item.text,
+        timestamp: serverTimestamp(),
+        user: item.user,
+      };
 
-        this.db.push(message);
+      push(this.db, message);
     });
-};
+  };
 
   parse = (message) => {
     const { user, text, timestamp } = message.val();
@@ -47,19 +57,19 @@ class Fire {
   };
 
   get = (callback) => {
-    this.db.on("child_added", (snapshot) => callback(this.parse(snapshot)));
+    onChildAdded(this.db, (snapshot) => callback(this.parse(snapshot)));
   };
 
   off() {
-    this.db.off();
+    off(this.db);
   }
 
   get db() {
-    return firebase.database().ref("messages");
+    return ref(this.database, "messages");
   }
 
   get uid() {
-    return (firebase.auth().currentUser || {}).uid;
+    return (this.auth.currentUser || {}).uid;
   }
 }
 
