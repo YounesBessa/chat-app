@@ -10,6 +10,7 @@ import {
   query,
   ref,
   serverTimestamp,
+  update,
 } from "firebase/database";
 import { emulator, firebaseConfig, isFirebaseConfigured } from "./firebaseSettings";
 import { createAuth } from "./firebaseAuth";
@@ -52,13 +53,22 @@ class Fire {
     return ref(this.init().database, "messages");
   }
 
-  send = (messages, user) =>
-    Promise.all(
-      messages
-        .map((message) => toRecord(message, user, serverTimestamp()))
-        .filter(Boolean)
-        .map((record) => push(this.messagesRef, record))
-    );
+  /**
+   * Sends messages one by one. Each message is written together with `lastPost/<uid>` in a
+   * single atomic update: the database rules use it to allow one message per 2 seconds per user.
+   */
+  send = async (messages, user) => {
+    const { database } = this.init();
+    for (const message of messages) {
+      const record = toRecord(message, user, serverTimestamp());
+      if (!record) continue;
+      const key = push(this.messagesRef).key;
+      await update(ref(database), {
+        [`messages/${key}`]: record,
+        [`lastPost/${user._id}`]: serverTimestamp(),
+      });
+    }
+  };
 
   /** Streams the latest messages (newest first); returns the unsubscribe function. */
   subscribe(onMessages, onError) {

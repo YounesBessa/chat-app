@@ -14,7 +14,7 @@ A minimal real-time group chat for mobile and web: pick a username and talk in a
 - One shared chat room built with `react-native-gifted-chat`: every connected client sees new messages live.
 - Shows the last 50 messages with sender names, loading, empty and error states.
 - Runs on Android, iOS (Expo Go) and in the browser (Expo web).
-- Database security rules: only signed-in users can read, messages can only be created (not edited or deleted) under your own user id, with length limits.
+- Database security rules: only signed-in users can read (latest 50 messages only), messages can only be created (not edited or deleted) under your own user id, with length limits and at most one message every 2 seconds per user. The rules are tested against the Firebase emulator (`npm run test:rules`, needs Java 21+).
 - A clear "Firebase is not configured" screen instead of a crash when settings are missing.
 
 ## Tech stack
