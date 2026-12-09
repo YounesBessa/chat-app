@@ -27,10 +27,17 @@ export default function ChatScreen({ navigation, route }) {
   }, [name, navigation]);
 
   const onSend = (newMessages) =>
-    Fire.send(newMessages, user).catch((e) => {
-      console.warn(e);
-      setError("Your message could not be sent.");
-    });
+    Fire.send(newMessages, user)
+      .then(() => setError(null))
+      .catch((e) => {
+        console.warn(e);
+        // The database allows one message per 2 seconds per user (see database.rules.json).
+        setError(
+          /permission/i.test(String(e?.message || e?.code))
+            ? "Slow down a little: one message every 2 seconds."
+            : "Your message could not be sent."
+        );
+      });
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
