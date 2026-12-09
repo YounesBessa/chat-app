@@ -7,6 +7,18 @@ updates:
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 5
+    # Expo SDK 58 pins exact versions of these packages. Bumping them one by one breaks
+    # `npx expo-doctor` (and can break native builds), so they are updated only with the SDK:
+    #   npx expo install expo@^<next SDK> --fix && npx expo-doctor
+    ignore:
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+      - dependency-name: "@react-native-async-storage/*"
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
